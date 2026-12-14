@@ -67,6 +67,7 @@ flowchart LR
 | countries[].requestedLocalLimit | money | No | Cannot exceed masterLimit after currency conversion |
 | documents[] | file | Yes | D&O: financial statements; Cargo: shipment schedule |
 | brokerId | string | System | From the signed-in broker |
+| countries[].voyageRoutes | list | Cargo only | Origin and destination country codes |
 
 ## 7. Business rules
 
@@ -143,6 +144,11 @@ When the program is submitted
 Then that country has localPolicyRequired = UNKNOWN
 And the program status is "Compliance review"
 ```
+
+**AC-001-07: **
+Given an Ocean Cargo submission with a route to a restricted country, 
+When submitted, 
+Then the program goes to referral (this implements BR-001-07).
 
 ## 10. Non-functional requirements
 
