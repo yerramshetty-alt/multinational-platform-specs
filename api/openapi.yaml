@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: Multinational Program Intake API (sample)
+  version: 0.1.0
+  description: Sample contract for Feature 001, Program Submission Intake. Fictional.
+paths:
+  /programs:
+    post:
+      summary: Submit a multinational program
+      operationId: submitProgram
+      description: "Implements US-001-01. Acceptance criteria AC-001-01, AC-001-03, AC-001-04."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramSubmission'
+      responses:
+        '201':
+          description: Program received
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+        '400':
+          description: Validation failed; lists every problem
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrors'
+  /programs/{programId}:
+    get:
+      summary: Get a program and its status
+      operationId: getProgram
+      parameters:
+        - name: programId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^MNP-[0-9]{4}-[0-9]{5}$'
+      responses:
+        '200':
+          description: The program
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+        '404':
+          description: Not found
+components:
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        currency:
+          type: string
+          description: ISO 4217 code
+          example: USD
+    CountryParticipation:
+      type: object
+      required: [countryCode, localEntityName, exposureBasis, exposureAmount]
+      properties:
+        countryCode:
+          type: string
+          description: ISO 3166 alpha-2
+          example: BR
+        localEntityName:
+          type: string
+        exposureBasis:
+          type: string
+          enum: [ASSETS, REVENUE, ANNUAL_SHIPMENT_VALUE]
+        exposureAmount:
+          $ref: '#/components/schemas/Money'
+        requestedLocalLimit:
+          $ref: '#/components/schemas/Money'
+    ProgramSubmission:
+      type: object
+      required: [lineOfBusiness, parentInsuredName, parentCountry, effectiveDate, masterLimit, countries]
+      properties:
+        lineOfBusiness:
+          type: string
+          enum: [DO, OCEAN_CARGO]
+        parentInsuredName:
+          type: string
+          minLength: 2
+          maxLength: 200
+        parentCountry:
+          type: string
+          example: US
+        effectiveDate:
+          type: string
+          format: date
+        masterLimit:
+          $ref: '#/components/schemas/Money'
+        countries:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CountryParticipation'
+    Program:
+      allOf:
+        - $ref: '#/components/schemas/ProgramSubmission'
+        - type: object
+          properties:
+            programId:
+              type: string
+              example: MNP-2026-00042
+            status:
+              type: string
+              enum: [RECEIVED, COMPLIANCE_REVIEW, UNDER_REVIEW, RETURNED_TO_BROKER]
+            localPolicyFlags:
+              type: array
+              items:
+                type: object
+                properties:
+                  countryCode:
+                    type: string
+                  localPolicyRequired:
+                    type: string
+                    enum: ['TRUE', 'FALSE', 'UNKNOWN']
+    ValidationErrors:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
